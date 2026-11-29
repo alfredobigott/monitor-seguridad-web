@@ -47,7 +47,7 @@ Los chequeos activos (archivos expuestos y puertos) se suman al final, si el tie
 | Historial | SQLite | Guardar los resultados de cada revisión |
 | Programación | node-cron | Correr las revisiones automáticamente |
 | Alertas | Telegram Bot API o Nodemailer | Avisar cuando algo falla |
-| Panel | React + Tailwind | Ver los sitios y su evolución consumiendo la API (sprint 6) |
+| Panel | React + Vite + Tailwind | Ver el resultado de los chequeos consumiendo la API. Versión de demostración generada con IA; la versión completa llega en el sprint 6 |
 | Calidad | Vitest, ESLint, GitHub Actions | Tests, estilo y verificación automática |
 | Gestión | Git, GitHub, Trello (Scrum) | Versionado y sprints semanales |
 | Asistencia | Claude (IA) | Apoyo en planificación, explicaciones y revisión de código |
@@ -60,6 +60,34 @@ Requiere Node.js 22 o superior.
 npm install
 npm run dev -- ejemplo.com
 ```
+
+## API y panel de demostración
+
+La API expone el chequeo por HTTP y el panel web la consume. Se levantan en dos terminales.
+
+**Terminal 1 (API, en la carpeta del proyecto):**
+
+```bash
+npm install
+npm run api
+```
+
+**Terminal 2 (panel):**
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Después se abre `http://localhost:5173` en el navegador. El panel reenvía las peticiones a la API (puerto 3000) a través del proxy de Vite, así que la API no necesita abrir CORS.
+
+| Endpoint | Respuesta |
+| --- | --- |
+| `GET /api/salud` | `{ "estado": "ok" }` si la API está activa |
+| `GET /api/ssl/:dominio` | Estado del certificado en JSON, o un error con su código HTTP (400, 404, 502, 504) |
+
+El panel de demostración (`web/`) se generó con asistencia de IA, con el acuerdo del tutor, para mostrar el funcionamiento de la API. La API y los chequeos son el núcleo del proyecto.
 
 ## Seguridad del propio proyecto
 

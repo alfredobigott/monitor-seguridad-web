@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-papel: #f3f6f8;
+  --color-tinta: #14233a;
+  --color-pizarra: #56657a;
+  --color-borde: #d5dee7;
+  --color-ok: #1f7a4d;
+  --color-aviso: #a35f0c;
+  --color-error: #b42318;
+}
+
+body {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+/* El sello aparece como si se estampara: es el único movimiento de la página. */
+@keyframes sellar {
+  from {
+    opacity: 0;
+    transform: scale(1.18) rotate(-9deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-5deg);
+  }
+}
+
+.sello {
+  transform: rotate(-5deg);
+  animation: sellar 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sello {
+    animation: none;
+  }
+}
