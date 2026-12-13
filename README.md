@@ -61,6 +61,14 @@ npm install
 npm run dev -- ejemplo.com
 ```
 
+### Tests
+
+```bash
+npm test
+```
+
+Corre los tests con Vitest: el mensaje que se muestra para cada estado del certificado (incluidos los bordes de 30 y 31 días), el cálculo de los días restantes y la validación del dominio. Los tests no usan la red, así que dan siempre el mismo resultado; la conexión real se probó a mano contra sitios públicos de prueba.
+
 ## API y panel de demostración
 
 La API expone el chequeo por HTTP y el panel web la consume. Se levantan en dos terminales.
