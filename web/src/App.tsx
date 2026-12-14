@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { analizarDominio, apiDisponible, type Estado, type Resultado, type RespuestaSsl } from "./api";
+import {
+  analizarDominio,
+  apiDisponible,
+  obtenerHistorial,
+  type AnalisisGuardado,
+  type Estado,
+  type Resultado,
+  type RespuestaSsl,
+} from "./api";
 
 // Dominios para la demostración: uno de cada caso que maneja la API.
-const EJEMPLOS = ["github.com", "expired.badssl.com", "self-signed.badssl.com", "noexiste-xyz-123.com", "mal dominio"];
+const EJEMPLOS = ["github.com", "expired-rsa-dv.ssl.com", "self-signed.badssl.com", "noexiste-xyz-123.com", "mal dominio"];
 
 const COLOR: Record<Estado, { texto: string; borde: string; fondo: string }> = {
   ok: { texto: "text-ok", borde: "border-ok", fondo: "bg-ok" },
@@ -26,13 +34,6 @@ const TITULO_ERROR: Record<string, string> = {
   ERROR_CONEXION: "No se pudo conectar con el sitio",
 };
 
-interface EntradaHistorial {
-  dominio: string;
-  resumen: string;
-  estado: Estado;
-  hora: string;
-}
-
 function fechaCorta(iso: string): string {
   return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -41,11 +42,12 @@ export default function App() {
   const [dominio, setDominio] = useState("");
   const [cargando, setCargando] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [historial, setHistorial] = useState<EntradaHistorial[]>([]);
+  const [historial, setHistorial] = useState<AnalisisGuardado[]>([]);
   const [api, setApi] = useState<"verificando" | "conectada" | "sin-conexion">("verificando");
 
   useEffect(() => {
     apiDisponible().then((ok) => setApi(ok ? "conectada" : "sin-conexion"));
+    obtenerHistorial().then(setHistorial);
   }, []);
 
   async function analizar(objetivo: string) {
@@ -58,12 +60,9 @@ export default function App() {
     setCargando(false);
     setApi(r.tipo === "sin-conexion" ? "sin-conexion" : "conectada");
 
-    if (r.tipo !== "sin-conexion") {
-      const entrada: EntradaHistorial =
-        r.tipo === "analisis"
-          ? { dominio: limpio, resumen: TITULO[r.datos.estado], estado: r.datos.estado, hora: horaActual() }
-          : { dominio: limpio, resumen: TITULO_ERROR[r.datos.codigo] ?? r.datos.codigo, estado: "error", hora: horaActual() };
-      setHistorial((anterior) => [entrada, ...anterior].slice(0, 6));
+    // El análisis ya quedó guardado en la base: se vuelve a pedir el historial.
+    if (r.tipo === "analisis") {
+      setHistorial(await obtenerHistorial());
     }
   }
 
@@ -135,19 +134,26 @@ export default function App() {
 
         {historial.length > 0 && (
           <section className="mt-12">
-            <h2 className="text-lg font-semibold">Revisados en esta sesión</h2>
+            <h2 className="text-lg font-semibold">Historial guardado</h2>
+            <p className="mt-1 text-sm text-pizarra">
+              Cada revisión queda registrada, así se puede ver cómo cambia un sitio con el tiempo.
+            </p>
             <ul className="mt-3 divide-y divide-borde border-y border-borde">
-              {historial.map((h, i) => (
-                <li key={`${h.dominio}-${h.hora}-${i}`}>
+              {historial.map((h) => (
+                <li key={h.id}>
                   <button
                     type="button"
                     onClick={() => analizar(h.dominio)}
-                    className="flex w-full items-center gap-3 py-3 text-left hover:bg-white focus-visible:outline-2 focus-visible:outline-tinta"
+                    className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-3 text-left hover:bg-white focus-visible:outline-2 focus-visible:outline-tinta"
                   >
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${COLOR[h.estado].fondo}`} aria-hidden="true" />
                     <span className="font-medium">{h.dominio}</span>
-                    <span className="text-pizarra">{h.resumen}</span>
-                    <span className="ml-auto whitespace-nowrap text-sm tabular-nums text-pizarra">{h.hora}</span>
+                    <span className="text-pizarra">
+                      {h.diasRestantes < 0 ? `vencido hace ${-h.diasRestantes} días` : `vence en ${h.diasRestantes} días`}
+                    </span>
+                    <span className="ml-auto whitespace-nowrap text-sm tabular-nums text-pizarra">
+                      {fechaYHora(h.revisadoEn)}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -164,8 +170,8 @@ export default function App() {
   );
 }
 
-function horaActual(): string {
-  return new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+function fechaYHora(iso: string): string {
+  return new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function EstadoApi({ api }: { api: "verificando" | "conectada" | "sin-conexion" }) {

@@ -50,3 +50,25 @@ export async function apiDisponible(): Promise<boolean> {
     return false;
   }
 }
+
+// Un análisis guardado en el historial (GET /api/analisis).
+export interface AnalisisGuardado {
+  id: number;
+  dominio: string;
+  estado: Estado;
+  mensaje: string;
+  diasRestantes: number;
+  revisadoEn: string; // fecha ISO
+}
+
+// Los últimos análisis guardados en la base. Si la API no responde, lista vacía.
+export async function obtenerHistorial(limite = 8): Promise<AnalisisGuardado[]> {
+  try {
+    const respuesta = await fetch(`/api/analisis?limite=${limite}`);
+    if (!respuesta.ok) return [];
+    const json = (await respuesta.json()) as { analisis: AnalisisGuardado[] };
+    return json.analisis;
+  } catch {
+    return [];
+  }
+}
