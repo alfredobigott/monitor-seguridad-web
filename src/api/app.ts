@@ -1,5 +1,6 @@
 import express from "express";
 import { rutasSsl } from "./rutas/ssl.js";
+import { rutasAnalisis } from "./rutas/analisis.js";
 import { manejadorDeErrores, rutaNoEncontrada } from "./errores.js";
 
 // La app se arma en una función y se exporta sin "escuchar" ningún puerto:
@@ -20,6 +21,7 @@ export function crearApp() {
 
   // Todas las rutas de rutasSsl quedan bajo el prefijo /api/ssl.
   app.use("/api/ssl", rutasSsl);
+  app.use("/api/analisis", rutasAnalisis);
 
   // El orden importa: estos dos van al final.
   app.use(rutaNoEncontrada);
